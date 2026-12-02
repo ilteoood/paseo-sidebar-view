@@ -53,7 +53,7 @@ export function RenameForm({
   const [draft, setDraft] = useState(initialName);
   const submit = () => onSubmit(draft);
   return (
-    <Modal.Content contentContainerStyle={{ gap: 12 }} scrollable={false}>
+    <Modal.Content contentContainerStyle={{ gap: 12 }}>
       <TextInput
         accessibilityLabel="Workspace name"
         placeholder="Workspace name"
@@ -95,7 +95,7 @@ export function RemoveProjectDialog({
 }) {
   const { colors } = view.theme;
   return (
-    <Modal.Content contentContainerStyle={{ gap: 12 }} scrollable={false}>
+    <Modal.Content contentContainerStyle={{ gap: 12 }}>
       <Text style={{ fontSize: 14, color: colors.foreground }}>{projectName}</Text>
       <Text style={{ fontSize: 13, color: colors.foregroundMuted }}>
         This removes the project and every workspace in it.
