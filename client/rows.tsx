@@ -647,20 +647,12 @@ meta?: { readonly isArchiving: boolean; readonly statusBucket: WorkspaceIndicato
         />
       </View>
       {confirmingRemoval ? (
-        <Modal
-          title="Remove project?"
-          open
-          onOpenChange={(open) => {
-            if (!open) setConfirmingRemoval(false);
-          }}
-        >
-          <RemoveProjectDialog
-            projectName={project.displayName}
-            view={view}
-            onCancel={() => setConfirmingRemoval(false)}
-            onConfirm={confirmRemoval}
-          />
-        </Modal>
+        <RemoveProjectDialog
+          projectName={project.displayName}
+          view={view}
+          onCancel={() => setConfirmingRemoval(false)}
+          onConfirm={confirmRemoval}
+        />
       ) : null}
     </>
   );

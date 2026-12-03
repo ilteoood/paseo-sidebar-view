@@ -1,8 +1,16 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Modal as NativeModal, Pressable, Text, View } from "react-native";
 import type { PluginSidebarViewProps } from "@getpaseo/plugin/client";
-import { Modal, TextInput } from "@getpaseo/plugin/client/ui";
-import { dialogButton } from "./sidebar-styles.ts";
+import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
+import {
+  dialogBackdrop,
+  dialogButton,
+  dialogCard,
+  dialogCloseButton,
+  dialogHeader,
+  dialogOverlay,
+  dialogTitle,
+} from "./sidebar-styles.ts";
 
 function DialogFooter({
   confirmLabel,
@@ -95,18 +103,57 @@ export function RemoveProjectDialog({
 }) {
   const { colors } = view.theme;
   return (
-    <Modal.Content contentContainerStyle={{ gap: 12 }}>
-      <Text style={{ fontSize: 14, color: colors.foreground }}>{projectName}</Text>
-      <Text style={{ fontSize: 13, color: colors.foregroundMuted }}>
-        This removes the project and every workspace in it.
-      </Text>
-      <DialogFooter
-        confirmLabel="Remove"
-        confirmColor={colors.statusDanger}
-        view={view}
-        onCancel={onCancel}
-        onConfirm={onConfirm}
-      />
-    </Modal.Content>
+    <NativeModal
+      transparent
+      visible
+      animationType="fade"
+      statusBarTranslucent
+      supportedOrientations={[
+        "portrait",
+        "portrait-upside-down",
+        "landscape",
+        "landscape-left",
+        "landscape-right",
+      ]}
+      onRequestClose={onCancel}
+    >
+      <View style={dialogOverlay}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close the dialog"
+          onPress={onCancel}
+          style={dialogBackdrop}
+        />
+        <View style={[dialogCard, { backgroundColor: colors.surface1, borderColor: colors.border }]}>
+          <View style={dialogHeader}>
+            <Text
+              accessibilityRole="header"
+              style={[dialogTitle, { color: colors.foreground }]}
+            >
+              Remove project?
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              onPress={onCancel}
+              style={dialogCloseButton}
+            >
+              <Icon name="X" size={16} color={colors.foregroundMuted} />
+            </Pressable>
+          </View>
+          <Text style={{ fontSize: 14, color: colors.foreground }}>{projectName}</Text>
+          <Text style={{ fontSize: 13, color: colors.foregroundMuted }}>
+            This removes the project and every workspace in it.
+          </Text>
+          <DialogFooter
+            confirmLabel="Remove"
+            confirmColor={colors.statusDanger}
+            view={view}
+            onCancel={onCancel}
+            onConfirm={onConfirm}
+          />
+        </View>
+      </View>
+    </NativeModal>
   );
 }
