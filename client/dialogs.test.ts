@@ -28,3 +28,7 @@ test("opens the removal confirmation without the host sheet", () => {
   assert.match(rowsSource, /<RemoveProjectDialog/);
   assert.doesNotMatch(rowsSource, /title="Remove project\?"/);
 });
+
+test("tints the dialog buttons on hover and press", () => {
+  assert.match(dialogsSource, /pressed \? pressedTint : hovered \? hoverTint/);
+});

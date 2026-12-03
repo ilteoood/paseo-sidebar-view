@@ -1,16 +1,52 @@
 import { useState } from "react";
 import { Modal as NativeModal, Pressable, Text, View } from "react-native";
 import type { PluginSidebarViewProps } from "@getpaseo/plugin/client";
-import { Icon, Modal, TextInput } from "@getpaseo/plugin/client/ui";
+import { Modal, TextInput } from "@getpaseo/plugin/client/ui";
 import {
   dialogBackdrop,
   dialogButton,
+  dialogButtonWash,
   dialogCard,
-  dialogCloseButton,
-  dialogHeader,
   dialogOverlay,
   dialogTitle,
+  hoverTint,
+  pressedTint,
 } from "./sidebar-styles.ts";
+import type { ActionPressState } from "./menu.tsx";
+
+function DialogButton({
+  label,
+  labelColor,
+  background,
+  onPress,
+}: {
+  label: string;
+  labelColor: string;
+  background?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={{ ...dialogButton, cursor: "pointer", backgroundColor: background }}
+    >
+      {({ hovered, pressed }: ActionPressState) => (
+        <>
+          <View
+            style={[
+              dialogButtonWash,
+              {
+                backgroundColor: pressed ? pressedTint : hovered ? hoverTint : "transparent",
+              },
+            ]}
+          />
+          <Text style={{ fontSize: 14, color: labelColor }}>{label}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
 
 function DialogFooter({
   confirmLabel,
@@ -28,20 +64,17 @@ function DialogFooter({
   const { colors } = view.theme;
   return (
     <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
-      <Pressable
-        accessibilityRole="button"
+      <DialogButton
+        label="Cancel"
+        labelColor={colors.foregroundMuted}
         onPress={onCancel}
-        style={{ ...dialogButton, cursor: "pointer" }}
-      >
-        <Text style={{ fontSize: 14, color: colors.foregroundMuted }}>Cancel</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
+      />
+      <DialogButton
+        label={confirmLabel}
+        labelColor={confirmColor}
+        background={colors.surface2}
         onPress={onConfirm}
-        style={{ ...dialogButton, cursor: "pointer", backgroundColor: colors.surface2 }}
-      >
-        <Text style={{ fontSize: 14, color: confirmColor }}>{confirmLabel}</Text>
-      </Pressable>
+      />
     </View>
   );
 }
@@ -125,22 +158,12 @@ export function RemoveProjectDialog({
           style={dialogBackdrop}
         />
         <View style={[dialogCard, { backgroundColor: colors.surface1, borderColor: colors.border }]}>
-          <View style={dialogHeader}>
-            <Text
-              accessibilityRole="header"
-              style={[dialogTitle, { color: colors.foreground }]}
-            >
-              Remove project?
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={onCancel}
-              style={dialogCloseButton}
-            >
-              <Icon name="X" size={16} color={colors.foregroundMuted} />
-            </Pressable>
-          </View>
+          <Text
+            accessibilityRole="header"
+            style={[dialogTitle, { color: colors.foreground }]}
+          >
+            Remove project?
+          </Text>
           <Text style={{ fontSize: 14, color: colors.foreground }}>{projectName}</Text>
           <Text style={{ fontSize: 13, color: colors.foregroundMuted }}>
             This removes the project and every workspace in it.
