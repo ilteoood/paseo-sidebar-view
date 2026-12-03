@@ -96,6 +96,43 @@ export const dialogButton = {
   alignItems: "center",
   justifyContent: "center",
 } as const;
+export const dialogOverlay = {
+  flex: 1,
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 20,
+  backgroundColor: "rgba(0, 0, 0, 0.55)",
+} as const;
+export const dialogBackdrop = {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+} as const;
+export const dialogCard = {
+  width: "100%",
+  maxWidth: 420,
+  borderRadius: 12,
+  borderWidth: 1,
+  padding: 16,
+  gap: 12,
+} as const;
+export const dialogHeader = {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+} as const;
+export const dialogTitle = { fontSize: 16, fontWeight: "600" } as const;
+export const dialogCloseButton = {
+  width: 24,
+  height: 24,
+  alignItems: "center",
+  justifyContent: "center",
+  borderRadius: 6,
+  cursor: "pointer",
+} as const;
 
 export const menuRowMinHeight = isTouchPlatform ? 44 : 28;
 export const menuRow = {
