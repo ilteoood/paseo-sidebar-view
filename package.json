@@ -17,9 +17,9 @@
     "test": "node --test"
   },
   "devDependencies": {
-    "@getpaseo/plugin": "0.17.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "~19.3.0",
+    "@getpaseo/plugin": "0.18.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "~19.3.3",
     "react": "19.3.1",
     "react-native": "0.88.1",
     "typescript": "^5.9.3",
