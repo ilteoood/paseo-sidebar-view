@@ -6,6 +6,9 @@ export const selectedTint = "rgba(127, 127, 127, 0.1)";
 
 export const isTouchPlatform = Platform.OS !== "web";
 
+// The phone host floats a 48px control row, a 12px gap and a 48px scrim above the device's bottom safe area.
+export const phoneFloatingControlsClearance = 156;
+
 export const listPadding = { paddingHorizontal: 8, paddingTop: 2, paddingBottom: 16 } as const;
 
 export const sectionHeader = {
