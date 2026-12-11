@@ -37,6 +37,7 @@ import {
   groupSpacing,
   hoverTint,
   listPadding,
+  phoneFloatingControlsClearance,
   menuRowMinHeight,
 } from "./sidebar-styles.ts";
 import { useNow } from "./use-now.ts";
@@ -239,6 +240,7 @@ const projectMeta = useMemo(() => {
     const pointerDocument = (globalThis as { document?: PointerDocument }).document;
     if (!pointerDocument) return;
     const dismissOutsideSidebar = (event: DismissEvent) => {
+      // SAFETY: ViewInstance omits `contains`; on the Paseo RN-Web host the ref value exposes it for the outside-click guard.
       const root = rootRef.current as unknown as { contains?: (node: unknown) => boolean } | null;
       if (!root || typeof root.contains !== "function") return;
       if (root.contains(event.target)) return;
@@ -494,7 +496,10 @@ const projectMeta = useMemo(() => {
           data={rows}
           keyExtractor={(item: SidebarRow) => item.key}
           renderItem={renderRow}
-          contentContainerStyle={listPadding}
+          contentContainerStyle={{
+            ...listPadding,
+            paddingBottom: view.layout?.compact ? phoneFloatingControlsClearance : listPadding.paddingBottom,
+          }}
           onScroll={() => setMenu(null)}
           scrollEventThrottle={16}
         />
