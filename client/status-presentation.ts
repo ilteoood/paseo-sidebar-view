@@ -5,6 +5,7 @@ const statusIcons: Record<WorkspaceIndicator, string> = {
   needs_input: "CircleAlert",
   failed: "CircleX",
   running: "LoaderCircle",
+  waiting: "CircleDashed",
   attention: "CircleCheck",
   done: "CircleDashed",
 };
@@ -19,6 +20,7 @@ export function statusColor(
 ): string {
   if (indicator === "failed") return colors.statusDanger;
   if (indicator === "attention") return colors.statusSuccess;
-  if (indicator === "needs_input" || indicator === "running") return colors.statusWarning;
+  if (indicator === "needs_input" || indicator === "running" || indicator === "waiting")
+    return colors.statusWarning;
   return colors.foregroundMuted;
 }
