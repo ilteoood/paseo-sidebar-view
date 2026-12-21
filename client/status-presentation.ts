@@ -5,7 +5,7 @@ const statusIcons: Record<WorkspaceIndicator, string> = {
   needs_input: "CircleAlert",
   failed: "CircleX",
   running: "LoaderCircle",
-  waiting: "CircleDashed",
+  waiting: "LoaderCircle",
   attention: "CircleCheck",
   done: "CircleDashed",
 };
