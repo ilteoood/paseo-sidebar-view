@@ -3,7 +3,11 @@ import test from "node:test";
 import type { PluginWorkspaceSnapshot } from "@getpaseo/plugin";
 import {
   compareByName,
-  projectsInGroupRank,
+  projectGroupKey,
+  projectGroupTitle,
+  projectlessGroupKey,
+  projectlessGroupTitle,
+  projectGroupsInOrder,
   workspaceComparator,
   workspaceDisplayName,
 } from "./workspace-sort.ts";
@@ -49,12 +53,34 @@ test("sorts by name, newest prompt first, and newest creation first", () => {
   );
 });
 
-test("ranks projects by the group order and drops the ones without a group", () => {
+test("ranks project groups by the group order and includes the projectless group in place", () => {
   const project = (key: string) => ({ kind: "project", key, hostId: "host", id: key }) as const;
   const projects = [project("alpha"), project("beta"), project("gamma")];
 
   assert.deepEqual(
-    projectsInGroupRank(projects, ["beta", "alpha"]).map((item) => item.key),
-    ["beta", "alpha"],
+    projectGroupsInOrder(projects, ["beta", projectlessGroupKey, "alpha"], "lastPrompt").map(
+      (item) => item?.key ?? null,
+    ),
+    ["beta", null, "alpha"],
   );
+  assert.deepEqual(
+    projectGroupsInOrder(projects, ["beta", "alpha", projectlessGroupKey], "name").map(
+      (item) => item?.key ?? null,
+    ),
+    ["alpha", "beta", null],
+  );
+});
+
+test("groups workspaces without a project under the synthetic no-project group", () => {
+  const project = { kind: "project", key: "alpha", hostId: "host", id: "alpha" } as const;
+  const owned = workspace({
+    project,
+    projectDisplayName: "Alpha",
+  });
+  const orphan = workspace({ project: null, projectDisplayName: null });
+
+  assert.equal(projectGroupKey(owned), "alpha");
+  assert.equal(projectGroupTitle(owned), "Alpha");
+  assert.equal(projectGroupKey(orphan), projectlessGroupKey);
+  assert.equal(projectGroupTitle(orphan), projectlessGroupTitle);
 });

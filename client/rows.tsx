@@ -42,7 +42,10 @@ sectionHeader,
   trailingHitBox,
   workspaceRow,
 } from "./sidebar-styles.ts";
-import { workspaceDisplayName } from "./workspace-sort.ts";
+import {
+  projectlessGroupTitle,
+  workspaceDisplayName,
+} from "./workspace-sort.ts";
 
 export type RowDisplay = {
   readonly titleSource: TitleSource;
@@ -333,15 +336,20 @@ export function WorkspaceRow({
       reportFailure("Could not rename the workspace", () => workspaceActions().setTitle(name || null));
     }
   };
+  const workspaceProject = workspace.project;
   const entries: readonly MenuEntry[] = [
-    {
-      icon: "Plus",
-      label: "New workspace",
-      onPress: () =>
-        reportFailure("Could not open the new workspace screen", () =>
-          paseo.projects.ref(workspace.project).open(),
-        ),
-    },
+    ...(workspaceProject === null
+      ? []
+      : ([
+          {
+            icon: "Plus",
+            label: "New workspace",
+            onPress: () =>
+              reportFailure("Could not open the new workspace screen", () =>
+                paseo.projects.ref(workspaceProject).open(),
+              ),
+          },
+        ] satisfies MenuEntry[])),
     {
       icon: "Copy",
       label: "Copy path",
@@ -526,52 +534,33 @@ function openProjectSettings(reference: ProjectRef): boolean {
   }
 }
 
-export function ProjectHeaderRow({
-  reference,
+type ProjectHeaderMeta = {
+  readonly isArchiving: boolean;
+  readonly statusBucket: WorkspaceIndicator | null;
+} | null;
+
+type RowChrome = ReturnType<typeof useRowChrome>;
+
+function ProjectHeaderShell({
+  displayName,
   view,
   collapsed,
   onToggleCollapsed,
-  onOpenActions,
   meta,
   menuAnchor,
+  children,
+  dialog,
 }: {
-  reference: ProjectRef;
+  displayName: string;
   view: PluginSidebarViewProps;
   collapsed: boolean;
   onToggleCollapsed: () => void;
-  onOpenActions: OpenMenu;
+  meta?: ProjectHeaderMeta;
   menuAnchor: ViewInstance | null;
-meta?: { readonly isArchiving: boolean; readonly statusBucket: WorkspaceIndicator | null } | null;
+  children?: (chrome: RowChrome) => ReactNode;
+  dialog?: ReactNode;
 }) {
-  const project = useProject(reference);
-  const paseo = usePaseo();
-  const toast = useToast();
-  const removeProject = useRpc(removeProjectRpc);
-  const reportFailure = useFailureReporter();
   const chrome = useRowChrome(menuAnchor);
-  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
-  if (!project) return null;
-
-  const confirmRemoval = () => {
-    setConfirmingRemoval(false);
-    reportFailure("Could not remove the project", async () => {
-      const { removedWorkspaceCount } = await removeProject({ projectId: reference.id });
-      toast.show(removalMessage(removedWorkspaceCount), { variant: "success" });
-    });
-  };
-  const entries: readonly MenuEntry[] = [
-    {
-      icon: "Settings",
-      label: "Open project settings",
-      onPress: () => {
-        if (!openProjectSettings(reference)) {
-          toast.error("Project settings open in the desktop app only");
-        }
-      },
-    },
-    { icon: "Trash2", label: "Remove project", onPress: () => setConfirmingRemoval(true) },
-  ];
-
   return (
     <>
       <View
@@ -589,7 +578,7 @@ meta?: { readonly isArchiving: boolean; readonly statusBucket: WorkspaceIndicato
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${collapsed ? "Expand" : "Collapse"} ${project.displayName}`}
+          accessibilityLabel={`${collapsed ? "Expand" : "Collapse"} ${displayName}`}
           accessibilityState={{ expanded: !collapsed }}
           onPressIn={() => chrome.setPressed(true)}
           onPressOut={() => chrome.setPressed(false)}
@@ -620,41 +609,149 @@ meta?: { readonly isArchiving: boolean; readonly statusBucket: WorkspaceIndicato
             numberOfLines={1}
             style={{ fontSize: 14, flex: 1, color: view.theme.colors.foregroundMuted }}
           >
-            {project.displayName}
+            {displayName}
           </Text>
         </Pressable>
-        <TrailingAction
-          icon="Plus"
-          iconSize={15}
-          label={`New workspace in ${project.displayName}`}
-          visible={chrome.showsChrome}
-          view={view}
-          onHoverChange={chrome.setHovered}
-          onPress={() =>
-            reportFailure("Could not open the new workspace screen", () =>
-              paseo.projects.ref(reference).open(),
-            )
-          }
-        />
-        <TrailingAction
-          icon="EllipsisVertical"
-          iconSize={16}
-          label={`Actions for ${project.displayName}`}
-          visible={chrome.showsChrome}
-          view={view}
-          onHoverChange={chrome.setHovered}
-          onPress={() => onOpenActions(chrome.rowRef.current, entries)}
-        />
+        {children?.(chrome)}
       </View>
-      {confirmingRemoval ? (
-        <RemoveProjectDialog
-          projectName={project.displayName}
-          view={view}
-          onCancel={() => setConfirmingRemoval(false)}
-          onConfirm={confirmRemoval}
-        />
-      ) : null}
+      {dialog}
     </>
+  );
+}
+
+export function ProjectHeaderRow({
+  reference,
+  view,
+  collapsed,
+  onToggleCollapsed,
+  onOpenActions,
+  meta,
+  menuAnchor,
+}: {
+  reference: ProjectRef | null;
+  view: PluginSidebarViewProps;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+  onOpenActions: OpenMenu;
+  menuAnchor: ViewInstance | null;
+  meta?: ProjectHeaderMeta;
+}) {
+  if (reference === null) {
+    return (
+      <ProjectHeaderShell
+        displayName={projectlessGroupTitle}
+        view={view}
+        collapsed={collapsed}
+        onToggleCollapsed={onToggleCollapsed}
+        meta={meta}
+        menuAnchor={menuAnchor}
+      />
+    );
+  }
+  return (
+    <OwnedProjectHeaderRow
+      reference={reference}
+      view={view}
+      collapsed={collapsed}
+      onToggleCollapsed={onToggleCollapsed}
+      onOpenActions={onOpenActions}
+      meta={meta}
+      menuAnchor={menuAnchor}
+    />
+  );
+}
+
+function OwnedProjectHeaderRow({
+  reference,
+  view,
+  collapsed,
+  onToggleCollapsed,
+  onOpenActions,
+  meta,
+  menuAnchor,
+}: {
+  reference: ProjectRef;
+  view: PluginSidebarViewProps;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+  onOpenActions: OpenMenu;
+  menuAnchor: ViewInstance | null;
+  meta?: ProjectHeaderMeta;
+}) {
+  const project = useProject(reference);
+  const paseo = usePaseo();
+  const toast = useToast();
+  const removeProject = useRpc(removeProjectRpc);
+  const reportFailure = useFailureReporter();
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  if (!project) return null;
+
+  const confirmRemoval = () => {
+    setConfirmingRemoval(false);
+    reportFailure("Could not remove the project", async () => {
+      const { removedWorkspaceCount } = await removeProject({ projectId: reference.id });
+      toast.show(removalMessage(removedWorkspaceCount), { variant: "success" });
+    });
+  };
+  const entries: readonly MenuEntry[] = [
+    {
+      icon: "Settings",
+      label: "Open project settings",
+      onPress: () => {
+        if (!openProjectSettings(reference)) {
+          toast.error("Project settings open in the desktop app only");
+        }
+      },
+    },
+    { icon: "Trash2", label: "Remove project", onPress: () => setConfirmingRemoval(true) },
+  ];
+
+  return (
+    <ProjectHeaderShell
+      displayName={project.displayName}
+      view={view}
+      collapsed={collapsed}
+      onToggleCollapsed={onToggleCollapsed}
+      meta={meta}
+      menuAnchor={menuAnchor}
+      dialog={
+        confirmingRemoval ? (
+          <RemoveProjectDialog
+            projectName={project.displayName}
+            view={view}
+            onCancel={() => setConfirmingRemoval(false)}
+            onConfirm={confirmRemoval}
+          />
+        ) : null
+      }
+    >
+      {(chrome) => (
+        <>
+          <TrailingAction
+            icon="Plus"
+            iconSize={15}
+            label={`New workspace in ${project.displayName}`}
+            visible={chrome.showsChrome}
+            view={view}
+            onHoverChange={chrome.setHovered}
+            onPress={() =>
+              reportFailure("Could not open the new workspace screen", () =>
+                paseo.projects.ref(reference).open(),
+              )
+            }
+          />
+          <TrailingAction
+            icon="EllipsisVertical"
+            iconSize={16}
+            label={`Actions for ${project.displayName}`}
+            visible={chrome.showsChrome}
+            view={view}
+            onHoverChange={chrome.setHovered}
+            onPress={() => onOpenActions(chrome.rowRef.current, entries)}
+          />
+        </>
+      )}
+    </ProjectHeaderShell>
   );
 }
 
