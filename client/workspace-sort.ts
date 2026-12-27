@@ -38,12 +38,30 @@ export function workspaceComparator(sort: WorkspaceSort, titleSource: TitleSourc
     );
 }
 
-export function projectsInGroupRank(
+export const projectlessGroupKey = "\u0000projectless";
+export const projectlessGroupTitle = "No project";
+
+export function projectGroupKey(workspace: PluginWorkspaceSnapshot): string {
+  return workspace.project?.key ?? projectlessGroupKey;
+}
+
+export function projectGroupTitle(workspace: PluginWorkspaceSnapshot): string | undefined {
+  if (!workspace.project) return projectlessGroupTitle;
+  return workspace.projectDisplayName ?? undefined;
+}
+
+export function projectGroupsInOrder(
   projects: readonly ProjectRef[],
-  groupedProjectKeys: readonly string[],
-): readonly ProjectRef[] {
+  groupedKeys: readonly string[],
+  sort: WorkspaceSort,
+): readonly (ProjectRef | null)[] {
+  if (sort === "name") {
+    const owned = projects.filter((project) => groupedKeys.includes(project.key));
+    return groupedKeys.includes(projectlessGroupKey) ? [...owned, null] : owned;
+  }
   const projectsByKey = new Map(projects.map((project) => [project.key, project]));
-  return groupedProjectKeys.flatMap((key) => {
+  return groupedKeys.flatMap((key) => {
+    if (key === projectlessGroupKey) return [null];
     const project = projectsByKey.get(key);
     return project ? [project] : [];
   });

@@ -40,7 +40,14 @@ import {
   menuRowMinHeight,
 } from "./sidebar-styles.ts";
 import { useNow } from "./use-now.ts";
-import { projectsInGroupRank, workspaceComparator } from "./workspace-sort.ts";
+import {
+  projectGroupKey,
+  projectGroupTitle,
+  projectlessGroupKey,
+  projectlessGroupTitle,
+  projectGroupsInOrder,
+  workspaceComparator,
+} from "./workspace-sort.ts";
 
 type StatusBucket = WorkspaceIndicator;
 
@@ -67,7 +74,8 @@ type SidebarRow =
   | {
       readonly kind: "project";
       readonly key: string;
-      readonly reference: ProjectRef;
+      readonly groupKey: string;
+      readonly reference: ProjectRef | null;
       readonly collapsed: boolean;
       readonly endsGroup: boolean;
       readonly count: number;
@@ -130,7 +138,7 @@ export function SortedSidebar(view: PluginSidebarViewProps) {
   const allProjects = useProjects({ orderBy: "displayName" });
 const projectGroups = useWorkspaces({
 groupBy: (workspace) => ({
-    key: `${workspace.project.key}|${workspace.archivingAt !== null ? "A" : "I"}|${workspace.indicator}`,
+    key: `${projectGroupKey(workspace)}|${workspace.archivingAt !== null ? "A" : "I"}|${workspace.indicator}`,
   }),
 });
 const projectMeta = useMemo(() => {
@@ -153,7 +161,7 @@ const projectMeta = useMemo(() => {
       const hostOk = values.hostFilters.length === 0 || values.hostFilters.includes(workspace.hostId);
       const projectOk =
         values.projectFilters.length === 0 ||
-        values.projectFilters.includes(workspace.project.key);
+        values.projectFilters.includes(projectGroupKey(workspace));
       const backgroundOk = values.showBackground ? true : !workspace.background;
       return hostOk && projectOk && backgroundOk;
     },
@@ -178,8 +186,8 @@ const projectMeta = useMemo(() => {
           where: matchesFilters,
           orderBy,
           groupBy: (workspace) => ({
-            key: workspace.project.key,
-            title: workspace.projectDisplayName,
+            key: projectGroupKey(workspace),
+            title: projectGroupTitle(workspace),
           }),
         });
 
@@ -192,13 +200,12 @@ const projectMeta = useMemo(() => {
   );
   const projectByKey = useMemo(() => {
     if (values.grouping !== "project") return null;
-    const groupedKeys = statusGroups.map((group) => group.key);
-    if (values.workspaceSort === "name") {
-      return allProjects.filter((project) => groupedKeys.includes(project.key));
-    }
-    return projectsInGroupRank(allProjects, groupedKeys);
+    return projectGroupsInOrder(
+      allProjects,
+      statusGroups.map((group) => group.key),
+      values.workspaceSort,
+    );
   }, [allProjects, statusGroups, values.grouping, values.workspaceSort]);
-
   const display: RowDisplay = {
     titleSource: values.titleSource,
     rowItems: values.rowItems,
@@ -307,14 +314,16 @@ const projectMeta = useMemo(() => {
     });
   } else if (values.grouping === "project" && projectByKey) {
     const groupByKey = new Map(statusGroups.map((group) => [group.key, group]));
-    projectByKey.forEach((reference, projectIndex) => {
-      const group = groupByKey.get(reference.key);
-      const collapsed = collapsedProjects.includes(reference.key);
+    projectByKey.forEach((projectGroup, projectIndex) => {
+      const groupKey = projectGroup?.key ?? projectlessGroupKey;
+      const group = groupByKey.get(groupKey);
+      const collapsed = collapsedProjects.includes(groupKey);
       const lastProject = projectIndex === projectByKey.length - 1;
       rows.push({
         kind: "project",
-        key: `project:${reference.key}`,
-        reference,
+        key: `project:${groupKey}`,
+        groupKey,
+        reference: projectGroup,
         collapsed,
         endsGroup: collapsed || !group,
         count: group?.items.length ?? 0,
@@ -323,7 +332,7 @@ const projectMeta = useMemo(() => {
       group.items.forEach((childReference, index) => {
         rows.push({
           kind: "workspace",
-          key: `project:${reference.key}:${childReference.key}`,
+          key: `project:${groupKey}:${childReference.key}`,
           reference: childReference,
           indented: true,
           endsGroup: lastProject && index === group.items.length - 1,
@@ -343,7 +352,10 @@ const projectMeta = useMemo(() => {
             values,
             ready: draft.status === "ready",
             hosts,
-            projects: shownProjects.map((reference) => ({ key: reference.key, title: reference.id })),
+            projects: shownProjects.map((projectGroup) => ({
+              key: projectGroup?.key ?? projectlessGroupKey,
+              title: projectGroup?.id ?? projectlessGroupTitle,
+            })),
             colors: view.theme.colors,
             apply: draft.apply,
             retry: draft.retry,
@@ -444,10 +456,10 @@ const projectMeta = useMemo(() => {
               reference={item.reference}
               view={view}
               collapsed={item.collapsed}
-              onToggleCollapsed={() => toggleCollapsed(item.reference.key)}
+              onToggleCollapsed={() => toggleCollapsed(item.groupKey)}
               onOpenActions={openMenu}
               menuAnchor={menu?.node ?? null}
-              meta={projectMeta.get(item.reference.key) ?? null}
+              meta={projectMeta.get(item.groupKey) ?? null}
             />
           </View>
         );
