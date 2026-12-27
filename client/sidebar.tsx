@@ -37,7 +37,6 @@ import {
   groupSpacing,
   hoverTint,
   listPadding,
-  phoneFloatingControlsClearance,
   menuRowMinHeight,
 } from "./sidebar-styles.ts";
 import { useNow } from "./use-now.ts";
@@ -499,7 +498,6 @@ const projectMeta = useMemo(() => {
           renderItem={renderRow}
           contentContainerStyle={{
             ...listPadding,
-            paddingBottom: view.layout?.compact ? phoneFloatingControlsClearance : listPadding.paddingBottom,
           }}
           onScroll={() => setMenu(null)}
           scrollEventThrottle={16}
