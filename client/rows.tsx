@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 import type { ViewInstance } from "react-native";
 import type { WorkspaceIndicator } from "@getpaseo/plugin";
 import {
@@ -17,6 +17,10 @@ import { Spinner } from "./spinner.tsx";
 import type { Preferences, TitleSource, TrailingItem } from "../shared/preferences.ts";
 import { removeProjectRpc } from "../shared/project-removal.ts";
 import { RemoveProjectDialog, RenameForm } from "./dialogs.tsx";
+import {
+  buildProjectSettingsDeepLink,
+  buildProjectSettingsRoute,
+} from "./project-settings-link.ts";
 import type { ActionPressState, OpenMenu } from "./menu.tsx";
 import type { MenuEntry } from "./menu-entries.ts";
 import { removalMessage } from "./removal-message.ts";
@@ -518,19 +522,27 @@ type BrowserWindow = {
   readonly PopStateEvent: new (type: string) => unknown;
 };
 
-// shortcut: the plugin API has no route to the app's settings, so this drives the app router through the browser history react-navigation listens on; native returns false.
-function openProjectSettings(reference: ProjectRef): boolean {
+// shortcut: the plugin API has no route to the app's settings, so web drives the app router through browser history and mobile opens the app's settings deep link.
+function openProjectSettingsInBrowser(route: string): boolean {
   const browser = (globalThis as { window?: BrowserWindow }).window;
   if (typeof browser?.history?.pushState !== "function") return false;
   if (typeof browser.PopStateEvent !== "function") return false;
-  const hostId = encodeURIComponent(reference.hostId);
-  const projectId = encodeURIComponent(reference.id);
   try {
-    browser.history.pushState(null, "", `/settings/hosts/${hostId}/projects/${projectId}`);
+    browser.history.pushState(null, "", route);
     browser.dispatchEvent(new browser.PopStateEvent("popstate"));
     return true;
   } catch {
     return false;
+  }
+}
+
+async function openProjectSettings(reference: ProjectRef): Promise<void> {
+  if (isTouchPlatform) {
+    await Linking.openURL(buildProjectSettingsDeepLink(reference));
+    return;
+  }
+  if (!openProjectSettingsInBrowser(buildProjectSettingsRoute(reference))) {
+    throw new Error("Could not open project settings");
   }
 }
 
@@ -697,11 +709,8 @@ function OwnedProjectHeaderRow({
     {
       icon: "Settings",
       label: "Open project settings",
-      onPress: () => {
-        if (!openProjectSettings(reference)) {
-          toast.error("Project settings open in the desktop app only");
-        }
-      },
+      onPress: () =>
+        reportFailure("Could not open project settings", () => openProjectSettings(reference)),
     },
     { icon: "Trash2", label: "Remove project", onPress: () => setConfirmingRemoval(true) },
   ];

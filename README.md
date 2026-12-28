@@ -10,7 +10,7 @@ A Paseo plugin that replaces the sidebar content with its own sortable, filterab
 - Configurable rows: title taken from the workspace title or its branch; branch, host, and labels shown or hidden; a trailing slot for added/removed line counts or a relative timestamp.
 - Host and project filters, and a switch that reveals background workspaces.
 - Row actions: new workspace, copy path, copy branch name, rename, pin, archive.
-- Project actions: open project settings (desktop app only), remove the project after a confirmation.
+- Project actions: open project settings, remove the project after a confirmation.
 - Sidebar metrics and tints that follow the built-in sidebar: 28px rows, hover, pressed and selected tints, an animated spinner for running workspaces, and a floating display menu anchored to the Workspaces header.
 
 ## Screenshots
@@ -90,6 +90,7 @@ A reload compiles the current source and starts the plugin again; a failed reloa
 | `client/menu.tsx` | Renders the floating menu surface and its rows. |
 | `client/menu-placement.ts` | Places the menu above or below its anchor inside the sidebar. |
 | `client/menu-entries.ts` | Menu entry type and the display menu page names. |
+| `client/project-settings-link.ts` | Builds the project settings route and mobile deep link. |
 | `client/display-pages.ts` | Entries for each display menu page. |
 | `client/preferences-draft.ts` | Draft preferences, optimistic apply, failure toast. |
 | `client/preferences-save.ts` | Decides whether a draft should be written and compares documents. |
