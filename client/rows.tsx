@@ -536,8 +536,9 @@ function openProjectSettingsInBrowser(route: string): boolean {
   }
 }
 
-async function openProjectSettings(reference: ProjectRef): Promise<void> {
+async function openProjectSettings(reference: ProjectRef, dismiss: () => void): Promise<void> {
   if (isTouchPlatform) {
+    dismiss();
     await Linking.openURL(buildProjectSettingsDeepLink(reference));
     return;
   }
@@ -710,7 +711,7 @@ function OwnedProjectHeaderRow({
       icon: "Settings",
       label: "Open project settings",
       onPress: () =>
-        reportFailure("Could not open project settings", () => openProjectSettings(reference)),
+        reportFailure("Could not open project settings", () => openProjectSettings(reference, view.dismiss)),
     },
     { icon: "Trash2", label: "Remove project", onPress: () => setConfirmingRemoval(true) },
   ];
